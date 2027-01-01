@@ -133,10 +133,13 @@ and straddling buckets. `threads` restarts the engine with a new worker count im
    thread at the next barrier, still inside the same tick. Locks along that path are taken
    non-blockingly, and a thread that fails to get one defers instead of waiting, so no lock-ordering
    cycle can form.
-7. Mob spawn accounting is the one part that does block. Spawn caps and the local mob counter are
-   shared by every spawning chunk and carry no position, so the colour waves cannot split them, and
-   they sit under one blocking stripe. That is safe only because the guarded methods are leaves: they
-   update a counter and let go without touching chunks, entities or another lock.
+7. Two pieces of state do block. Mob spawn accounting - spawn caps and the local mob counter - is
+   shared by every spawning chunk and carries no position, so the colour waves cannot split it, and
+   it sits under one blocking stripe. A dimension's scheduled tick queues are the same story: the
+   queues are one set of maps per dimension, not per chunk, and every block in a wave that schedules
+   a tick writes them, so the queues take one stripe per queue and the level's own collect and
+   cleanup take it too. Both are safe only because the guarded methods are leaves: they update a
+   counter or put into a map and let go without touching chunks, entities or another lock.
 
 ## Benchmark
 
