@@ -1,0 +1,25 @@
+{
+	"schemaVersion": 1,
+	"id": "multicraft",
+	"version": "${version}",
+	"name": "MultiCraft",
+	"description": "Spreads entity, block-entity and chunk ticking across worker threads instead of grinding on a single core.",
+	"authors": [
+		"Quackster"
+	],
+	"license": "AGPL-3.0-only-or-later",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"net.alexfromau.multicraft.MultiCraftMod"
+		]
+	},
+	"mixins": [
+		"multicraft.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.20.0",
+		"minecraft": ">=26.4",
+		"java": ">=25"
+	}
+}
