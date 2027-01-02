@@ -22,6 +22,7 @@
 		"PersistentEntitySectionManagerAccessor",
 		"PersistentEntitySectionManagerCallbackMixin",
 		"PersistentEntitySectionManagerMixin",
+		"PoiManagerMixin",
 		"ServerChunkCacheAccessor",
 		"ServerChunkCacheMixin",
 		"ServerFunctionManagerMixin",

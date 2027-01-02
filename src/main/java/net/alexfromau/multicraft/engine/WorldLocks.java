@@ -68,6 +68,58 @@ public final class WorldLocks {
 		return false;
 	}
 
+	/**
+	 * Takes the stripe belonging to one shared object for the duration of a leaf section.
+	 *
+	 * <p>For the per dimension structures that have no position to colour by: a level's scheduled
+	 * tick queues and a level's point of interest store. The stripe comes from the object's identity,
+	 * so two dimensions never contend and neither do two stores of the same dimension. Outside
+	 * parallel tick work this falls straight through, so sequential ticking pays nothing.
+	 */
+	public static void enterShared(Object owner) {
+		if (TickEngine.sharesWork()) {
+			lock(System.identityHashCode(owner));
+		}
+	}
+
+	public static void leaveShared(Object owner) {
+		if (TickEngine.sharesWork()) {
+			unlock(System.identityHashCode(owner));
+		}
+	}
+
+	/**
+	 * Takes both stripes when two shared objects are touched at once, always in identity order so
+	 * two threads working between the same pair in opposite directions cannot deadlock.
+	 */
+	public static void enterBothShared(Object first, Object second) {
+		if (!TickEngine.sharesWork() || first == second) {
+			return;
+		}
+
+		if (System.identityHashCode(first) <= System.identityHashCode(second)) {
+			enterShared(first);
+			enterShared(second);
+		} else {
+			enterShared(second);
+			enterShared(first);
+		}
+	}
+
+	public static void leaveBothShared(Object first, Object second) {
+		if (!TickEngine.sharesWork() || first == second) {
+			return;
+		}
+
+		if (System.identityHashCode(first) <= System.identityHashCode(second)) {
+			leaveShared(second);
+			leaveShared(first);
+		} else {
+			leaveShared(first);
+			leaveShared(second);
+		}
+	}
+
 	/** Blocks until the stripe is available. Only ever called for a leaf lock that holds nothing else. */
 	public static void lock(long key) {
 		int stripe = stripeOf(key);

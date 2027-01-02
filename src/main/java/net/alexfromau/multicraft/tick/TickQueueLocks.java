@@ -1,10 +1,10 @@
 package net.alexfromau.multicraft.tick;
 
-import net.alexfromau.multicraft.engine.TickEngine;
 import net.alexfromau.multicraft.engine.WorldLocks;
 
 /**
- * The second deliberately blocking section in the parallel tick: one dimension's scheduled tick queues.
+ * One dimension's scheduled tick queues, held under a stripe while a worker or the level itself
+ * touches them.
  *
  * <p>{@code LevelTicks} keeps its bookkeeping per dimension, not per chunk: one map of every chunk's
  * container, one map of the next due tick per container, and one dedup set. Every block in a wave that
@@ -23,7 +23,7 @@ import net.alexfromau.multicraft.engine.WorldLocks;
  * map, nothing more, so a thread waiting on the stripe never holds one another thread is waiting for.
  * The stripe is dropped before any tick body runs, so it is never held across a barrier.
  *
- * <p>Outside a parallel tick the calls fall straight through, so sequential ticking pays nothing.
+ * <p>See {@link WorldLocks#enterShared(Object)} for the stripe itself.
  */
 public final class TickQueueLocks {
 	private TickQueueLocks() {
@@ -36,47 +36,19 @@ public final class TickQueueLocks {
 	 * 	   derived from its identity, so the block and fluid queues of a dimension do not contend
 	 */
 	public static void enter(Object owner) {
-		if (TickEngine.sharesWork()) {
-			WorldLocks.lock(System.identityHashCode(owner));
-		}
+		WorldLocks.enterShared(owner);
 	}
 
 	public static void leave(Object owner) {
-		if (TickEngine.sharesWork()) {
-			WorldLocks.unlock(System.identityHashCode(owner));
-		}
+		WorldLocks.leaveShared(owner);
 	}
 
-	/**
-	 * Takes both stripes when two queue instances are touched at once, always in identity order so
-	 * two threads copying ticks in opposite directions between the same pair cannot deadlock.
-	 */
+	/** Takes both stripes for a copy between two dimensions' queues. */
 	public static void enterBoth(Object first, Object second) {
-		if (!TickEngine.sharesWork() || first == second) {
-			return;
-		}
-
-		if (System.identityHashCode(first) <= System.identityHashCode(second)) {
-			enter(first);
-			enter(second);
-		} else {
-			enter(second);
-			enter(first);
-		}
+		WorldLocks.enterBothShared(first, second);
 	}
 
-	/** Releases both, newest first. */
 	public static void leaveBoth(Object first, Object second) {
-		if (!TickEngine.sharesWork() || first == second) {
-			return;
-		}
-
-		if (System.identityHashCode(first) <= System.identityHashCode(second)) {
-			leave(second);
-			leave(first);
-		} else {
-			leave(first);
-			leave(second);
-		}
+		WorldLocks.leaveBothShared(first, second);
 	}
 }
